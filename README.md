@@ -91,7 +91,25 @@ Your provider key stays in your browser.
 
 ## Preprod deployment
 
-<!-- DEPLOYMENT: filled after the preprod launch -->
+Live on **Cardano preprod** — launch transaction
+[`f05860b0faada0877b3e73dec36a3c70eeccea6cf519905b5c0fe8927ead7c4d`](https://preprod.cardanoscan.io/transaction/f05860b0faada0877b3e73dec36a3c70eeccea6cf519905b5c0fe8927ead7c4d):
+
+| | |
+|---|---|
+| Token | JUJUR — 1,000,000,000 fixed supply |
+| Policy id | `e496c46d34a97b27cd5961b1f668dd23af2f58b6ebd0636cdc58a12a` |
+| Certificate | `RugProofCert` NFT under the same policy |
+| Vesting script (team 10%) | `addr_test1wq3dukum8kmu960hemu584wg5mnxwxf3zsege9nkya4ghvg0mmkaq` |
+| LP timelock script (liquidity 40%) | `addr_test1wptacq3sww7ktxquyazy7zln3ex8a6rke65gvda8vprq7nqeeelvn` |
+| Issuer | `addr_test1qplagqyhjm2wlhylrfs6g7tlx5dk7nx4c50z2tcxpfjtw6peuqvz3l82k58f6tsqwljsv9twk6ue7nrvq9ft8cp70faqkkekl3` |
+| Community beneficiary | `addr_test1qpxthg6jzt5x37l8w6epuwptdrplykttnnwnsmhqln4ng2r803txuph4yh2qx3tugdwy878fwp69zh5sk3dj2ytacc6qv29xg0` |
+| Vesting | 2026-12-10 14:04 UTC → 2027-06-08 14:04 UTC |
+| LP unlock | 2027-06-08 14:04 UTC |
+
+Verified from chain state after launch: team allocation 100,000,000 still
+vesting, liquidity 400,000,000 still timelocked. The same identifiers are in
+[`off-chain/launch.json`](off-chain/launch.json); `just frontend` pre-fills
+from them via URL parameters (`?policy=…&name=JUJUR&vesting=…&timelock=…`).
 
 ## Architecture
 

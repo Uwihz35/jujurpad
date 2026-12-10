@@ -1,0 +1,31 @@
+{
+  "policyId": "e496c46d34a97b27cd5961b1f668dd23af2f58b6ebd0636cdc58a12a",
+  "tokenUnit": "e496c46d34a97b27cd5961b1f668dd23af2f58b6ebd0636cdc58a12a4a554a5552",
+  "certUnit": "e496c46d34a97b27cd5961b1f668dd23af2f58b6ebd0636cdc58a12a52756750726f6f6643657274",
+  "vestingAddress": "addr_test1wq3dukum8kmu960hemu584wg5mnxwxf3zsege9nkya4ghvg0mmkaq",
+  "timelockAddress": "addr_test1wptacq3sww7ktxquyazy7zln3ex8a6rke65gvda8vprq7nqeeelvn",
+  "seedUtxo": {
+    "txHash": "8fb6763680fe3555effda96411d4a05674a466763622517d53824dd5c9844714",
+    "outputIndex": 0,
+    "address": "addr_test1qplagqyhjm2wlhylrfs6g7tlx5dk7nx4c50z2tcxpfjtw6peuqvz3l82k58f6tsqwljsv9twk6ue7nrvq9ft8cp70faqkkekl3",
+    "value": {
+      "lovelace": "10000000000"
+    }
+  },
+  "terms": {
+    "tokenName": "JUJUR",
+    "totalSupply": "1000000000",
+    "teamAllocation": "100000000",
+    "liquidityAllocation": "400000000",
+    "vesting": {
+      "startTime": 1796911498289,
+      "endTime": 1812463498289,
+      "recoveryTime": 1828447498289
+    },
+    "lpUnlockTime": 1812463498289,
+    "beneficiaryAddress": "addr_test1qpxthg6jzt5x37l8w6epuwptdrplykttnnwnsmhqln4ng2r803txuph4yh2qx3tugdwy878fwp69zh5sk3dj2ytacc6qv29xg0"
+  },
+  "launchTx": "f05860b0faada0877b3e73dec36a3c70eeccea6cf519905b5c0fe8927ead7c4d",
+  "network": "preprod",
+  "issuerAddress": "addr_test1qplagqyhjm2wlhylrfs6g7tlx5dk7nx4c50z2tcxpfjtw6peuqvz3l82k58f6tsqwljsv9twk6ue7nrvq9ft8cp70faqkkekl3"
+}
