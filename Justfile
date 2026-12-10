@@ -49,3 +49,10 @@ clean:
     just -f devnet/Justfile clean
     rm -f blueprint/plutus.json
     @echo '{{BOLD + GREEN}}✓ Clean complete{{NORMAL}}'
+
+# --- Frontend (public verification page) ---
+# Serve the static Rug-Proof verification page at http://localhost:8081
+# (bring your own preprod provider key; it stays in your browser).
+frontend:
+    @echo 'JujurPad verification page: http://localhost:8081'
+    python3 -m http.server 8081 --directory frontend

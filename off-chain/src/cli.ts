@@ -12,7 +12,9 @@ import {
   waitForTx,
   waitUntil,
 } from "./node.js";
-import { launchSettings } from "./settings.js";
+import { chainTime, launchSettings } from "./settings.js";
+import { JujurPad, verifyLaunch, type LaunchInfo, type LaunchTerms } from "./jujurpad.js";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
 
 // Runnable entry point for `just dev` / `npm start` and the Settings and gift
 // card commands. It submits real transactions when the blueprint is bundled and
@@ -25,6 +27,8 @@ import { launchSettings } from "./settings.js";
 //   npx tsx src/cli.ts pause | unpause         # propose + apply the pause flag
 //   npx tsx src/cli.ts create <name> <lovelace>
 //   npx tsx src/cli.ts redeem <createTxHash>
+//   npx tsx src/cli.ts launch <beneficiaryAddress> [tokenName]
+//   npx tsx src/cli.ts verify | claim | unlock
 
 async function printStatus(): Promise<void> {
   if (!hasBundledBlueprint()) {
@@ -201,6 +205,89 @@ async function redeem(createTxHash: string): Promise<void> {
   console.log(`  tx: ${txHash}`);
 }
 
+
+const LAUNCH_FILE = "launch.json";
+
+function saveLaunch(info: LaunchInfo): void {
+  writeFileSync(LAUNCH_FILE, JSON.stringify(info, (_, v) => (typeof v === "bigint" ? v.toString() : v), 2) + "\n");
+}
+
+function loadLaunch(): LaunchInfo {
+  if (!existsSync(LAUNCH_FILE)) throw new Error(`No ${LAUNCH_FILE}; run launch first.`);
+  const raw = JSON.parse(readFileSync(LAUNCH_FILE, "utf-8"));
+  raw.terms.totalSupply = BigInt(raw.terms.totalSupply);
+  raw.terms.teamAllocation = BigInt(raw.terms.teamAllocation);
+  raw.terms.liquidityAllocation = BigInt(raw.terms.liquidityAllocation);
+  return raw as LaunchInfo;
+}
+
+async function jujurPadFromEnv() {
+  const env = requireEnv();
+  const { wallet, provider } = await createWalletFromEnv(env);
+  const network = await resolveNetwork(env, provider);
+  return { pad: new JujurPad({ provider, wallet, network }), wallet, provider };
+}
+
+/** Launch a JujurPad token: 1B supply, 10% team vesting over 180 days,
+ * 40% liquidity timelocked for 180 days to the community beneficiary. */
+async function launch(beneficiaryAddress: string, tokenName = "JUJUR"): Promise<void> {
+  const { pad, wallet, provider } = await jujurPadFromEnv();
+  const address = await wallet.getChangeAddress();
+  if (await topupOnDevnet(provider, address, "10000")) {
+    console.log(`Funded ${address.slice(0, 20)}… from the devnet faucet.`);
+  }
+  const now = await chainTime(provider).catch(() => Date.now());
+  const day = 24 * 60 * 60 * 1000;
+  const terms: LaunchTerms = {
+    tokenName,
+    totalSupply: 1_000_000_000n,
+    teamAllocation: 100_000_000n,
+    liquidityAllocation: 400_000_000n,
+    vesting: { startTime: now, endTime: now + 180 * day, recoveryTime: now + 365 * day },
+    lpUnlockTime: now + 180 * day,
+    beneficiaryAddress,
+  };
+  const { built, info } = await pad.buildLaunch(terms);
+  await built.sign();
+  await built.submit();
+  await waitForTx(provider, built.txHash, address);
+  saveLaunch(info);
+  console.log(`Launched ${tokenName}: policy ${info.policyId}`);
+  console.log(`  tx: ${built.txHash}`);
+  console.log(`  vesting: ${info.vestingAddress}`);
+  console.log(`  lp timelock: ${info.timelockAddress}`);
+  console.log(`  saved to ${LAUNCH_FILE}; verify with: npx tsx src/cli.ts verify`);
+}
+
+async function verify(): Promise<void> {
+  const { provider } = await jujurPadFromEnv();
+  const info = loadLaunch();
+  const v = await verifyLaunch(provider, info);
+  console.log(`Policy: ${v.policyId}`);
+  console.log(`  total supply on-chain: ${v.totalSupplyOnChain ?? "(provider does not serve asset registry)"}`);
+  console.log(`  team still vesting: ${v.vesting?.remaining ?? 0} (until ${new Date(info.terms.vesting.endTime).toISOString()})`);
+  console.log(`  liquidity still locked: ${v.lpTimelock?.locked ?? 0} (unlock ${new Date(info.terms.lpUnlockTime).toISOString()})`);
+}
+
+async function claim(): Promise<void> {
+  const { pad, wallet, provider } = await jujurPadFromEnv();
+  const built = await pad.buildVestingClaim(loadLaunch(), await chainTime(provider).catch(() => Date.now()));
+  await built.sign();
+  await built.submit();
+  await waitForTx(provider, built.txHash, await wallet.getChangeAddress());
+  console.log(`Vesting claim submitted: ${built.txHash}`);
+}
+
+async function unlock(): Promise<void> {
+  const { pad, wallet, provider } = await jujurPadFromEnv();
+  const info = loadLaunch();
+  const built = await pad.buildLpUnlock(info, Math.max(info.terms.lpUnlockTime, await chainTime(provider).catch(() => Date.now())));
+  await built.sign();
+  await built.submit();
+  await waitForTx(provider, built.txHash, await wallet.getChangeAddress());
+  console.log(`LP unlock submitted: ${built.txHash}`);
+}
+
 async function main(): Promise<void> {
   const [command, ...args] = process.argv.slice(2);
 
@@ -235,10 +322,23 @@ async function main(): Promise<void> {
       }
       await redeem(args[0]!);
       break;
+    case "launch":
+      if (args.length < 1) throw new Error("usage: launch <beneficiaryAddress> [tokenName]");
+      await launch(args[0]!, args[1]);
+      break;
+    case "verify":
+      await verify();
+      break;
+    case "claim":
+      await claim();
+      break;
+    case "unlock":
+      await unlock();
+      break;
     default:
       throw new Error(
         `Unknown command "${command}". ` +
-          "Use: status | settings-init | pause | unpause | create | redeem",
+          "Use: status | settings-init | pause | unpause | create | redeem | launch | verify | claim | unlock",
       );
   }
 }

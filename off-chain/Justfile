@@ -58,3 +58,20 @@ redeem txhash: _install
 
 clean:
     @rm -rf node_modules dist
+
+# Launch a JujurPad token (1B supply, 10% team vesting 180d, 40% LP timelock
+# 180d to the community beneficiary). Saves launch.json.
+launch beneficiary token="JUJUR": _install
+    npx tsx src/cli.ts launch {{beneficiary}} {{token}}
+
+# Verify the launch in launch.json from on-chain state.
+verify: _install
+    npx tsx src/cli.ts verify
+
+# Claim the vested portion of the team allocation.
+claim: _install
+    npx tsx src/cli.ts claim
+
+# Release the LP bundle to the beneficiary (only after the unlock time).
+unlock: _install
+    npx tsx src/cli.ts unlock
