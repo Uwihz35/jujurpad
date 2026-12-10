@@ -23,3 +23,10 @@ off-chain/.env
 # OS
 .DS_Store
 Thumbs.db
+
+# Devnet runtime artifacts
+devnet/.yaci-devnet.log
+devnet/logs/
+devnet/yaci-cli.history
+# On-chain build copy (canonical blueprint is blueprint/plutus.json)
+on-chain/plutus.json
