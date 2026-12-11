@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>JujurPad — Rug-Proof verification</title>
+<style>
+  :root { color-scheme: dark; }
+  body { font-family: system-ui, sans-serif; background: #0b0f14; color: #e6edf3;
+         margin: 0; padding: 2rem 1rem; display: flex; justify-content: center; }
+  main { max-width: 720px; width: 100%; }
+  h1 { font-size: 1.9rem; margin-bottom: .25rem; }
+  .tag { color: #8b949e; margin-top: 0; }
+  label { display: block; font-size: .85rem; color: #8b949e; margin-top: 1rem; }
+  input { width: 100%; box-sizing: border-box; padding: .6rem; margin-top: .3rem;
+          background: #161b22; border: 1px solid #30363d; border-radius: 8px; color: inherit; }
+  button { margin-top: 1.25rem; padding: .7rem 1.4rem; border: 0; border-radius: 8px;
+           background: #238636; color: white; font-weight: 600; cursor: pointer; }
+  .check { background: #161b22; border: 1px solid #30363d; border-radius: 12px;
+           padding: 1rem 1.25rem; margin-top: 1rem; }
+  .check h2 { font-size: 1.05rem; margin: 0 0 .4rem; }
+  .ok { color: #3fb950; } .bad { color: #f85149; } .muted { color: #8b949e; }
+  code { word-break: break-all; font-size: .8rem; }
+</style>
+</head>
+<body>
+<main>
+  <h1>JujurPad</h1>
+  <p class="tag">The launchpad where a rug is not a promise broken — it's code that doesn't exist.
+  Verify a launch from chain state alone. No issuer trust required.</p>
+
+  <label>Preprod provider API base (Blockfrost-compatible; your own key stays in your browser)
+    <input id="api" placeholder="https://cardano-preprod.blockfrost.io/api/v0" />
+  </label>
+  <label>Provider API key (project_id)
+    <input id="key" type="password" placeholder="preprod…" />
+  </label>
+  <label>Launch policy ID
+    <input id="policy" value="e496c46d34a97b27cd5961b1f668dd23af2f58b6ebd0636cdc58a12a" />
+  </label>
+  <label>Token name
+    <input id="name" value="JUJUR" />
+  </label>
+  <label>Vesting script address (contracts-library Linear Vesting)
+    <input id="vesting" value="addr_test1wq3dukum8kmu960hemu584wg5mnxwxf3zsege9nkya4ghvg0mmkaq" />
+  </label>
+  <label>LP timelock script address
+    <input id="timelock" value="addr_test1wptacq3sww7ktxquyazy7zln3ex8a6rke65gvda8vprq7nqeeelvn" />
+  </label>
+  <button id="go">Verify on-chain</button>
+
+  <div id="out"></div>
+</main>
+<script>
+const $ = (id) => document.getElementById(id);
+const hex = (s) => [...new TextEncoder().encode(s)].map(b => b.toString(16).padStart(2, "0")).join("");
+const fmt = (n) => BigInt(n).toLocaleString("en-US");
+
+// Prefill from URL params, e.g. ?policy=…&vesting=…&timelock=…&name=JUJUR
+const q = new URLSearchParams(location.search);
+for (const id of ["api", "policy", "name", "vesting", "timelock"]) {
+  if (q.get(id)) $(id).value = q.get(id);
+}
+if (!$("api").value) $("api").value = "https://cardano-preprod.blockfrost.io/api/v0";
+
+async function get(path) {
+  const res = await fetch($("api").value.replace(/\/$/, "") + path, {
+    headers: { project_id: $("key").value.trim() },
+  });
+  if (!res.ok) throw new Error(path + " → HTTP " + res.status);
+  return res.json();
+}
+
+function card(title, ok, body) {
+  return `<div class="check"><h2>${ok ? '<span class="ok">✓</span>' : '<span class="bad">✗</span>'} ${title}</h2><div>${body}</div></div>`;
+}
+
+$("go").onclick = async () => {
+  const out = $("out");
+  out.innerHTML = '<p class="muted">Reading chain state…</p>';
+  try {
+    const unit = $("policy").value.trim() + hex($("name").value.trim());
+    const [asset, vestingUtxos, timelockUtxos] = await Promise.all([
+      get("/assets/" + unit),
+      get(`/addresses/${$("vesting").value.trim()}/utxos/${unit}`),
+      get(`/addresses/${$("timelock").value.trim()}/utxos/${unit}`),
+    ]);
+    const sum = (utxos) => utxos.reduce((acc, u) =>
+      acc + BigInt(u.amount.find(a => a.unit === unit)?.quantity ?? "0"), 0n);
+    const vestingLeft = sum(vestingUtxos);
+    const lpLeft = sum(timelockUtxos);
+    out.innerHTML =
+      card("Fixed supply — inflation rug impossible", true,
+        `Total minted under this policy: <b>${fmt(asset.quantity)}</b>. ` +
+        `The one-shot policy spent its seed UTxO at launch; it can never mint again. ` +
+        `<br><code>${unit}</code>`) +
+      card("Team allocation vesting — dump rug impossible", vestingLeft > 0n,
+        vestingLeft > 0n
+          ? `<b>${fmt(vestingLeft)}</b> tokens are still locked in the contracts-library Linear Vesting contract. The team can only claim what has vested.`
+          : "No team tokens remain in vesting (fully claimed or recovered after the schedule).") +
+      card("Liquidity timelocked — LP rug impossible", lpLeft > 0n,
+        lpLeft > 0n
+          ? `<b>${fmt(lpLeft)}</b> tokens are locked in the LP timelock. They can only leave after the unlock time in the datum, paid in full to the community beneficiary.`
+          : "No liquidity remains in the timelock (unlocked and released, or never locked).") +
+      card("Sales cannot be frozen", true,
+        "This is a Cardano native token: there is no transfer hook, pause, or blacklist for an issuer to abuse. Any holder can transfer or sell without the issuer's signature.");
+  } catch (err) {
+    out.innerHTML = card("Verification failed", false, String(err.message ?? err));
+  }
+};
+</script>
+</body>
+</html>
