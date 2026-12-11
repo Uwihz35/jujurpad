@@ -51,15 +51,28 @@ the library at both the Use layer (Linear Vesting) and the Compose layer
 
 ## Quick start
 
+Requirements: `just`, Aiken v1.1.24, Node ≥ 22, and Yaci DevKit
+(`npm install -g @bloxbean/yaci-devkit`) for the devnet integration test.
+`cardano-init doctor` checks your toolchain.
+
 ```bash
+git clone https://github.com/Uwihz35/jujurpad.git
+cd jujurpad
 just build    # Aiken validators -> blueprint/plutus.json, then MeshJS build
 just test     # on-chain tests, off-chain tests, Yaci devnet integration (e2e)
 just frontend # public verification page at http://localhost:8081
 ```
 
-Requirements: `just`, Aiken v1.1.24, Node ≥ 22, and Yaci DevKit
-(`npm install -g @bloxbean/yaci-devkit`) for the devnet integration test.
-`cardano-init doctor` checks your toolchain.
+What you should see:
+
+- `just build` ends with `✓ Build complete` (Aiken: 0 errors, 0 warnings;
+  off-chain dependencies install automatically on first run).
+- `just test` ends with `✓ All tests passed` — 20 on-chain checks, 12
+  off-chain unit tests, then the Yaci devnet end-to-end run (gift card +
+  Settings pause/redeem, and the full JujurPad launch → verify → early
+  unlock rejected → partial vesting claim → LP release flow). The devnet
+  part spins up a local chain, so it takes a few minutes.
+- `just frontend` serves the verification page described below.
 
 ### Launch a token
 
@@ -82,12 +95,24 @@ key needed).
 ### Verify a launch (no trust required)
 
 ```bash
-just frontend   # then enter a preprod provider key + the launch identifiers
+just frontend   # open http://localhost:8081
 ```
 
-The page reads the asset registry and the vesting/timelock UTxOs and shows:
-total minted supply, team tokens still vesting, liquidity still locked.
-Your provider key stays in your browser.
+The form is pre-filled with the live JUJUR preprod launch below (policy id,
+token name, vesting and timelock addresses; URL parameters such as
+`?policy=…&name=JUJUR&vesting=…&timelock=…` override them for any other
+launch). The one thing you bring is a **preprod provider key**: create a
+free project at [blockfrost.io](https://blockfrost.io) on the Cardano
+preprod network and paste its `project_id` into the page — or point the API
+base field at any other Blockfrost-compatible preprod endpoint. Your key
+stays in your browser; nothing is sent anywhere except the provider you
+chose.
+
+Click **Verify on-chain**. For the JUJUR launch you should see four cards:
+total minted supply **1,000,000,000**, team tokens still vesting
+**100,000,000**, liquidity still timelocked **400,000,000**, and the
+no-freeze note. The page reads only public chain state (asset registry +
+the vesting/timelock UTxOs) — no issuer cooperation involved.
 
 ## Preprod deployment
 
@@ -108,8 +133,8 @@ Live on **Cardano preprod** — launch transaction
 
 Verified from chain state after launch: team allocation 100,000,000 still
 vesting, liquidity 400,000,000 still timelocked. The same identifiers are in
-[`off-chain/launch.json`](off-chain/launch.json); `just frontend` pre-fills
-from them via URL parameters (`?policy=…&name=JUJUR&vesting=…&timelock=…`).
+[`off-chain/launch.json`](off-chain/launch.json), and the `just frontend`
+verification page is pre-filled with them.
 
 ## Architecture
 
