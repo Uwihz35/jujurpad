@@ -94,6 +94,10 @@ key needed).
 
 ### Verify a launch (no trust required)
 
+The verification page is hosted publicly — just open
+**[uwihz35.github.io/jujurpad](https://uwihz35.github.io/jujurpad/)** and
+click through, nothing to install. To run the same page locally instead:
+
 ```bash
 just frontend   # open http://localhost:8081
 ```
