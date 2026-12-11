@@ -102,17 +102,23 @@ click through, nothing to install. To run the same page locally instead:
 just frontend   # open http://localhost:8081
 ```
 
-The form is pre-filled with the live JUJUR preprod launch below (policy id,
-token name, vesting and timelock addresses; URL parameters such as
+The page opens with a **verified on-chain snapshot** of the JUJUR preprod
+launch below — no key needed, and every number links to a public
+CardanoScan (preprod) page so you can confirm it in one click. Below the
+snapshot, an optional live re-verification reads chain state again through a
+Blockfrost-compatible preprod API. That part needs your own **preprod
+provider key**: create a free project at
+[blockfrost.io](https://blockfrost.io) on the Cardano preprod network and
+paste its `project_id` into the page — or point the API base field at any
+other Blockfrost-compatible preprod endpoint. Your key stays in your
+browser; nothing is sent anywhere except the provider you chose. The form is
+pre-filled with the JUJUR launch (policy id, token name, vesting and
+timelock addresses; URL parameters such as
 `?policy=…&name=JUJUR&vesting=…&timelock=…` override them for any other
-launch). The one thing you bring is a **preprod provider key**: create a
-free project at [blockfrost.io](https://blockfrost.io) on the Cardano
-preprod network and paste its `project_id` into the page — or point the API
-base field at any other Blockfrost-compatible preprod endpoint. Your key
-stays in your browser; nothing is sent anywhere except the provider you
-chose.
+launch).
 
-Click **Verify on-chain**. For the JUJUR launch you should see four cards:
+With a key pasted in, click **Verify on-chain**. For the JUJUR launch you
+should see four cards:
 total minted supply **1,000,000,000**, team tokens still vesting
 **100,000,000**, liquidity still timelocked **400,000,000**, and the
 no-freeze note. The page reads only public chain state (asset registry +

@@ -10,6 +10,7 @@
          margin: 0; padding: 2rem 1rem; display: flex; justify-content: center; }
   main { max-width: 720px; width: 100%; }
   h1 { font-size: 1.9rem; margin-bottom: .25rem; }
+  h2.section { font-size: 1.25rem; margin: 2rem 0 .25rem; }
   .tag { color: #8b949e; margin-top: 0; }
   label { display: block; font-size: .85rem; color: #8b949e; margin-top: 1rem; }
   input { width: 100%; box-sizing: border-box; padding: .6rem; margin-top: .3rem;
@@ -18,9 +19,10 @@
            background: #238636; color: white; font-weight: 600; cursor: pointer; }
   .check { background: #161b22; border: 1px solid #30363d; border-radius: 12px;
            padding: 1rem 1.25rem; margin-top: 1rem; }
-  .check h2 { font-size: 1.05rem; margin: 0 0 .4rem; }
+  .check h3 { font-size: 1.05rem; margin: 0 0 .4rem; }
   .ok { color: #3fb950; } .bad { color: #f85149; } .muted { color: #8b949e; }
   code { word-break: break-all; font-size: .8rem; }
+  a { color: #58a6ff; }
 </style>
 </head>
 <body>
@@ -28,6 +30,55 @@
   <h1>JujurPad</h1>
   <p class="tag">The launchpad where a rug is not a promise broken — it's code that doesn't exist.
   Verify a launch from chain state alone. No issuer trust required.</p>
+
+  <h2 class="section">JUJUR launch — verified on-chain snapshot</h2>
+  <p class="muted">Snapshot of the JUJUR launch on Cardano preprod, checked against
+  public chain state on <b>11 Dec 2026</b>. No API key needed: every number below
+  links to a public explorer page where you can confirm it yourself in one click.</p>
+
+  <div class="check">
+    <h3><span class="ok">✓</span> Fixed supply — inflation rug impossible</h3>
+    <div>Total minted under this policy: <b>1,000,000,000 JUJUR</b>, in exactly
+    <b>one</b> mint transaction (0 burned). The one-shot policy spent its seed UTxO
+    at launch; it can never mint again.
+    <br>Policy ID: <code>e496c46d34a97b27cd5961b1f668dd23af2f58b6ebd0636cdc58a12a</code>
+    <br><a href="https://preprod.cardanoscan.io/token/e496c46d34a97b27cd5961b1f668dd23af2f58b6ebd0636cdc58a12a4a554a5552" target="_blank" rel="noopener">Token on CardanoScan (preprod)</a>
+    · <a href="https://preprod.cardanoscan.io/transaction/f05860b0faada0877b3e73dec36a3c70eeccea6cf519905b5c0fe8927ead7c4d" target="_blank" rel="noopener">Launch transaction</a></div>
+  </div>
+
+  <div class="check">
+    <h3><span class="ok">✓</span> Team allocation vesting — dump rug impossible</h3>
+    <div><b>100,000,000 JUJUR</b> (10% of supply) are locked in the contracts-library
+    Linear Vesting contract for 180 days, 10 Dec 2026 → 8 Jun 2027. The team can
+    only claim what has vested.
+    <br>Vesting script: <code>addr_test1wq3dukum8kmu960hemu584wg5mnxwxf3zsege9nkya4ghvg0mmkaq</code>
+    <br><a href="https://preprod.cardanoscan.io/address/addr_test1wq3dukum8kmu960hemu584wg5mnxwxf3zsege9nkya4ghvg0mmkaq" target="_blank" rel="noopener">Vesting address on CardanoScan (preprod)</a></div>
+  </div>
+
+  <div class="check">
+    <h3><span class="ok">✓</span> Liquidity timelocked — LP rug impossible</h3>
+    <div><b>400,000,000 JUJUR</b> (40% of supply) are locked in the LP timelock until
+    8 Jun 2027. They can only leave after the unlock time in the datum, paid in full
+    to the community beneficiary.
+    <br>LP timelock script: <code>addr_test1wptacq3sww7ktxquyazy7zln3ex8a6rke65gvda8vprq7nqeeelvn</code>
+    <br><a href="https://preprod.cardanoscan.io/address/addr_test1wptacq3sww7ktxquyazy7zln3ex8a6rke65gvda8vprq7nqeeelvn" target="_blank" rel="noopener">LP timelock address on CardanoScan (preprod)</a></div>
+  </div>
+
+  <div class="check">
+    <h3><span class="ok">✓</span> Sales cannot be frozen</h3>
+    <div>This is a Cardano native token: there is no transfer hook, pause, or
+    blacklist for an issuer to abuse. Any holder can transfer or sell without the
+    issuer's signature.</div>
+  </div>
+
+  <h2 class="section">Re-verify live from chain state (optional)</h2>
+  <p class="muted">Want to re-check the numbers above against the chain right now,
+  instead of trusting this snapshot? The live check reads public chain state through
+  a Blockfrost-compatible preprod API, which needs <b>your own free API key</b> —
+  create a project at <a href="https://blockfrost.io" target="_blank" rel="noopener">blockfrost.io</a>
+  on the <b>Cardano Preprod</b> network and paste its <code>project_id</code> below.
+  Your key stays in your browser; nothing is sent anywhere except the provider you
+  chose. The snapshot and explorer links above work without any key.</p>
 
   <label>Preprod provider API base (Blockfrost-compatible; your own key stays in your browser)
     <input id="api" placeholder="https://cardano-preprod.blockfrost.io/api/v0" />
@@ -67,16 +118,40 @@ async function get(path) {
   const res = await fetch($("api").value.replace(/\/$/, "") + path, {
     headers: { project_id: $("key").value.trim() },
   });
-  if (!res.ok) throw new Error(path + " → HTTP " + res.status);
+  if (!res.ok) {
+    const err = new Error(path + " → HTTP " + res.status);
+    err.status = res.status;
+    throw err;
+  }
   return res.json();
 }
 
 function card(title, ok, body) {
-  return `<div class="check"><h2>${ok ? '<span class="ok">✓</span>' : '<span class="bad">✗</span>'} ${title}</h2><div>${body}</div></div>`;
+  return `<div class="check"><h3>${ok ? '<span class="ok">✓</span>' : '<span class="bad">✗</span>'} ${title}</h3><div>${body}</div></div>`;
+}
+
+function keyGuide() {
+  return `<div class="check"><h3>A free provider key is needed for the live check</h3><div>
+    The live re-verification reads chain state through a Blockfrost-compatible
+    preprod API, and that API only answers requests carrying a valid key — an empty
+    key, or a key created for a different network (e.g. mainnet), is rejected.
+    To run it:
+    <ol>
+      <li>Sign up free at <a href="https://blockfrost.io" target="_blank" rel="noopener">blockfrost.io</a></li>
+      <li>Create a project on the <b>Cardano Preprod</b> network</li>
+      <li>Paste its <code>project_id</code> into the “Provider API key” field above and press Verify again</li>
+    </ol>
+    Your key stays in your browser. No key handy? The verified snapshot and the
+    CardanoScan links at the top of this page can be checked right now without one.
+  </div></div>`;
 }
 
 $("go").onclick = async () => {
   const out = $("out");
+  if (!$("key").value.trim()) {
+    out.innerHTML = keyGuide();
+    return;
+  }
   out.innerHTML = '<p class="muted">Reading chain state…</p>';
   try {
     const unit = $("policy").value.trim() + hex($("name").value.trim());
@@ -105,7 +180,13 @@ $("go").onclick = async () => {
       card("Sales cannot be frozen", true,
         "This is a Cardano native token: there is no transfer hook, pause, or blacklist for an issuer to abuse. Any holder can transfer or sell without the issuer's signature.");
   } catch (err) {
-    out.innerHTML = card("Verification failed", false, String(err.message ?? err));
+    out.innerHTML = err.status === 403
+      ? keyGuide()
+      : card("Could not read chain state", false,
+          "The provider API did not answer as expected. Check the API base URL and " +
+          "your key, then try again — or use the snapshot and explorer links above, " +
+          "which need no key." +
+          `<br><span class="muted">${String(err.message ?? err)}</span>`);
   }
 };
 </script>
